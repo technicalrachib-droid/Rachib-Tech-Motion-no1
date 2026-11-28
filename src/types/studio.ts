@@ -2,10 +2,20 @@ export type AspectRatio = '16:9' | '9:16' | '1:1';
 export type ResolutionQuality = '720p' | '1080p';
 
 export type MotionStyle =
+  | 'bento-motion'
+  | 'editorial-split'
+  | 'neo-brutalist'
+  | 'chalkboard-sketch'
   | 'tech-zoom'
-  | 'kinetic-slide'
-  | 'typewriter-scan'
-  | 'focus-pulse';
+  | 'typewriter-scan';
+
+export type SceneVisualLayout =
+  | 'auto'
+  | 'stat-card'
+  | 'chart-bars'
+  | 'step-flow'
+  | 'diagram-nodes'
+  | 'kinetic-quote';
 
 export type BackgroundMode =
   | 'cyber-grid'
@@ -39,6 +49,7 @@ export interface SceneItem {
   id: string;
   text: string;
   speaker?: string;
+  visualLayout?: SceneVisualLayout;
   duration: number; // auto-calculated unlimited seconds
   keywords: string[]; // highlighted keywords
 }
@@ -47,7 +58,10 @@ export interface RenderSlide {
   id: string;
   kind: SceneKind;
   indexLabel: string;
+  sceneNumber: number;
   speaker?: string;
+  visualLayout: Exclude<SceneVisualLayout, 'auto'>;
+  statBadge?: string | null;
   title: string;
   subtitle?: string;
   duration: number;
@@ -70,6 +84,9 @@ export interface VoiceConfig {
   voiceURI: string;
   rate: 0.85 | 0.95 | 1.0 | 1.1;
   pitch: number;
+  recordedAudioName?: string | null;
+  recordedAudioDuration?: number | null;
+  recordedAudioVolume: number;
 }
 
 export interface AudioConfig {

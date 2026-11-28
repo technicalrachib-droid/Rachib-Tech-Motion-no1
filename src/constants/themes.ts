@@ -1,6 +1,5 @@
 import {
   AspectRatio,
-  BackgroundMode,
   ColorThemeId,
   ColorThemePalette,
   MotionStyle,
@@ -74,33 +73,45 @@ export const MOTION_STYLES: Array<{
   description: string;
 }> = [
   {
-    id: 'tech-zoom',
-    name: 'Tech Zoom + Particle Grid',
-    banglaHint: 'স্মুথ জুম ও ডাইনামিক গ্রিড',
-    description: 'Smooth cinematic zoom-in with layered parallax tech depth.',
+    id: 'bento-motion',
+    name: 'Bento Grid + Visual Cards',
+    banglaHint: 'প্রো বেনটো গ্রিড ও ইনফোগ্রাফিক কার্ড',
+    description: 'Spring-animated bento cards with dynamic stat badges and vector diagrams.',
   },
   {
-    id: 'kinetic-slide',
-    name: 'Kinetic Slide + Neon Glow',
-    banglaHint: 'স্লাইড মোশন ও নিয়ন গ্লো',
-    description: 'High-energy directional word & line slide with crisp edge glow.',
+    id: 'editorial-split',
+    name: 'Editorial Split + Data Motion',
+    banglaHint: 'স্প্লিট লেআউট ও অ্যানিমেটেড চার্ট',
+    description: 'Clean split-screen kinetic typography paired with live animated charts.',
+  },
+  {
+    id: 'neo-brutalist',
+    name: 'Neo-Brutalist Pro Cards',
+    banglaHint: 'বোল্ড শ্যাডো ও হাই-কনট্রাস্ট কার্ড',
+    description: 'Sharp offset-shadow editorial cards with punchy stamp-in motion.',
+  },
+  {
+    id: 'chalkboard-sketch',
+    name: 'Chalkboard Explainer',
+    banglaHint: 'চকবোর্ড স্টাইল ও হ্যান্ড-ড্রন ডায়াগ্রাম',
+    description: 'Matte chalkboard aesthetic with chalk outlines, arrows, and sketches.',
+  },
+  {
+    id: 'tech-zoom',
+    name: 'Cyber Tech + HUD Zoom',
+    banglaHint: 'স্মুথ জুম ও ফিউচারিস্টিক হাড গ্রিড',
+    description: 'Smooth cinematic zoom-in with layered tech reticle and diagram nodes.',
   },
   {
     id: 'typewriter-scan',
-    name: 'Typewriter + Cyber Scan',
-    banglaHint: 'টাইপরাইটার ও স্ক্যানলাইন',
+    name: 'Terminal Typewriter + Scan',
+    banglaHint: 'টাইপরাইটার ও সাইবার স্ক্যানলাইন',
     description: 'Precision terminal typing reveal with sweeping horizontal scan beam.',
-  },
-  {
-    id: 'focus-pulse',
-    name: 'Focus Scale + Pulse Ring',
-    banglaHint: 'ফোকাস স্কেল ও পালস রিং',
-    description: 'Elastic center focus pop accompanied by concentric radial pulse.',
   },
 ];
 
 export const BACKGROUND_MODES: Array<{
-  id: BackgroundMode;
+  id: 'cyber-grid' | 'starfield' | 'audio-waveform' | 'minimal-gradient';
   name: string;
   banglaHint: string;
 }> = [
@@ -148,73 +159,72 @@ export function getExportDimensions(
 export const SCRIPT_TEMPLATES: ScriptTemplate[] = [
   {
     id: 'tpl-tech-tips',
-    category: 'টেক টিপস',
-    title: 'ভবিষ্যতের ৫টি এআই স্কিল যা আপনার জানা উচিত',
-    summary: 'শর্টস ও রিলস ফরম্যাটে দ্রুতগতির টেক টিপস স্ক্রিপ্ট।',
-    recommendedAspect: '9:16',
+    category: 'টেক এক্সপ্লেনার',
+    title: 'ভবিষ্যতের ৩টি এআই স্কিল যা আপনার আয় ৫ গুণ বাড়িয়ে দেবে',
+    summary: 'বেনটো কার্ড, অ্যানিমেটেড গ্রাফ ও স্মার্ট টেক এক্সপ্লেনার ফরম্যাট।',
+    recommendedAspect: '16:9',
     recommendedTheme: 'cyber-blue',
-    recommendedMotion: 'tech-zoom',
-    hookTitle: '২০২৬ সালে *সফল* হতে চান?',
-    hookSubtitle: 'এই ৩টি ডিজিটাল স্কিল আজই শিখুন',
+    recommendedMotion: 'bento-motion',
+    hookTitle: '২০২৬ সালে *আয় ৫ গুণ* করতে চান?',
+    hookSubtitle: 'এই ৩টি এআই স্কিল আজই শিখুন',
     outroTitle: 'ভিডিওটি সেভ করে রাখুন',
-    outroSubtitle: 'আরও টেক টিপস পেতে Rachib Tech Motion ফলো করুন',
-    script: `প্রযুক্তি প্রতিদিন *দ্রুত* বদলে যাচ্ছে। কিন্তু সঠিক *স্কিল* থাকলে আপনি সবার চেয়ে এগিয়ে থাকতে পারবেন।
-প্রথমত, এআই *প্রম্পট* ইঞ্জিনিয়ারিং শিখুন যাতে কম সময়ে বেশি কাজ করা যায়।
-দ্বিতীয়ত, *অটোমেশন* ও নো-কোড টুলস ব্যবহার করে নিজের আইডিয়াকে বাস্তবে রূপ দিন।
-তৃতীয়ত, *ভিডিও* ও ডিজিটাল স্টোরিটেলিং শিখে নিজের ব্র্যান্ড তৈরি করুন।
-আজ থেকেই প্রতিদিন মাত্র *৩০ মিনিট* নতুন কিছু শেখার পেছনে সময় দিন।`,
+    outroSubtitle: 'আরও প্রো টেক গাইড পেতে Rachib Tech Motion সাবস্ক্রাইব করুন',
+    script: `প্রযুক্তি এখন *১০ গুণ* দ্রুত বদলে যাচ্ছে। কিন্তু সঠিক *স্কিল* থাকলে আপনি সবার চেয়ে এগিয়ে থাকবেন।
+প্রথমত, এআই *প্রম্পট* ইঞ্জিনিয়ারিং শিখুন যাতে মাত্র ১০ মিনিটে ২ ঘণ্টার কাজ শেষ হয়।
+দ্বিতীয়ত, *অটোমেশন* ও নো-কোড ওয়ার্কফ্লো ব্যবহার করে নিজের ডিজিটাল প্রোডাক্ট তৈরি করুন।
+তৃতীয়ত, *মোশন ভিডিও* ও ভিজ্যুয়াল স্টোরিটেলিং দিয়ে নিজের ব্র্যান্ডকে সবার সামনে তুলে ধরুন।
+প্রতিদিন মাত্র *৩০ মিনিট* অনুশীলনই আপনাকে আগামী ৯০ দিনে দক্ষ করে তুলবে।`,
   },
   {
     id: 'tpl-motivational',
     category: 'মোটিভেশনাল',
-    title: 'নীরব পরিশ্রমই একদিন বড় সাফল্য আনে',
-    summary: 'হাই-ইমপ্যাক্ট মোটিভেশনাল টাইপোগ্রাফি ভিডিওর জন্য তৈরি।',
+    title: 'প্রতিদিন ১% উন্নতি কিভাবে আপনাকে অপ্রতিরোধ্য করে তোলে',
+    summary: 'শক্তিশালী ভিজ্যুয়াল চার্ট ও গোল্ডেন নিও-ব্রুটালিস্ট মোশন।',
     recommendedAspect: '9:16',
     recommendedTheme: 'motivational-gold',
-    recommendedMotion: 'focus-pulse',
+    recommendedMotion: 'editorial-split',
     hookTitle: 'সবাই যখন *ঘুমাচ্ছে*, তুমি তৈরি হও',
-    hookSubtitle: 'সফলতার কোনো শর্টকাট হয় না',
-    outroTitle: 'হাল ছাড়বেন না',
-    outroSubtitle: 'প্রতিদিন অনুপ্রেরণা পেতে সাবস্ক্রাইব করুন',
-    script: `শুরুটা সবসময় *কঠিন* হয়, কিন্তু থেমে গেলে চলবে না।
-কেউ আপনার *পরিশ্রম* দেখবে না, যতক্ষণ না আপনি সফল হচ্ছেন।
-প্রতিদিন নিজেকে গতকালের চেয়ে *১ শতাংশ* উন্নত করার চেষ্টা করুন।
-ব্যর্থতা মানে শেষ নয়! ব্যর্থতা মানে নতুন করে *শক্তিশালী* হয়ে ফিরে আসা।
-নিজের ওপর *বিশ্বাস* রাখুন এবং আপনার লক্ষ্য পূরণ না হওয়া পর্যন্ত কাজ চালিয়ে যান।`,
+    hookSubtitle: 'সফলতার আসল সূত্র মাত্র ১ শতাংশের নিয়ম',
+    outroTitle: 'আজ থেকেই *শুরু* করুন',
+    outroSubtitle: 'প্রতিদিন অনুপ্রেরণা পেতে ফলো ও সাবস্ক্রাইব করুন',
+    script: `শুরুটা সবসময় *কঠিন* হয়, কারণ প্রথম ১০০ দিন কেউ আপনার পরিশ্রম দেখবে না।
+যদি প্রতিদিন নিজেকে মাত্র *১ শতাংশ* উন্নত করেন, তবে ১ বছরে আপনি ৩৭ গুণ এগিয়ে যাবেন।
+ব্যর্থতা মানে *শেষ* নয়! প্রতিটি ভুল মানে নতুন করে আরও শক্তিশালী হয়ে ফিরে আসা।
+নিজের ওপর *বিশ্বাস* রাখুন এবং প্রতিদিন অন্তত ১ ঘণ্টা নিজের লক্ষ্যের পেছনে ব্যয় করুন।`,
   },
   {
     id: 'tpl-facts',
-    category: 'অজানা ফ্যাক্টস',
-    title: 'মানব মস্তিষ্ক সম্পর্কে অবাক করা ৩টি তথ্য',
-    summary: 'দ্রুতগতির ইনফোটেইনমেন্ট ও ফ্যাক্টস ভিডিও স্ক্রিপ্ট।',
+    category: 'চকবোর্ড সায়েন্স',
+    title: 'মানব মস্তিষ্ক সম্পর্কে অবাক করা ৩টি বৈজ্ঞানিক তথ্য',
+    summary: 'চকবোর্ড এক্সপ্লেনার স্টাইলে এডুকেশনাল ও ফ্যাক্টস ভিডিও।',
     recommendedAspect: '16:9',
     recommendedTheme: 'emerald-tech',
-    recommendedMotion: 'typewriter-scan',
+    recommendedMotion: 'chalkboard-sketch',
     hookTitle: 'আপনার *মস্তিষ্ক* কতটা শক্তিশালী?',
-    hookSubtitle: 'জেনে নিন অবিশ্বাস্য ৩টি বৈজ্ঞানিক ফ্যাক্ট',
+    hookSubtitle: 'জেনে নিন অবিশ্বাস্য ৩টি বৈজ্ঞানিক প্রমাণ',
     outroTitle: 'কোন তথ্যটি সবচেয়ে অবাক করেছে?',
     outroSubtitle: 'কমেন্টে জানান এবং চ্যানেলটি সাবস্ক্রাইব করুন',
-    script: `মানব মস্তিষ্ক প্রতি সেকেন্ডে প্রায় *১১ মিলিয়ন* বিট তথ্য গ্রহণ করতে পারে।
-আমাদের মস্তিষ্কে প্রায় *৮৬ বিলিয়ন* নিউরন রয়েছে, যা বিশাল এক সুপারকম্পিউটারের মতো কাজ করে।
-আপনি যখন নতুন কোনো *দক্ষতা* শেখেন, তখন মস্তিষ্কে নতুন নিউরাল পাথওয়ে তৈরি হয়।
-প্রতিদিন পর্যাপ্ত *ঘুম* এবং পানি পান করলে মস্তিষ্কের কার্যক্ষমতা বহুগুণ বেড়ে যায়।`,
+    script: `মানব মস্তিষ্ক প্রতি সেকেন্ডে প্রায় *১১ মিলিয়ন* বিট তথ্য বিশ্লেষণ করতে পারে।
+আমাদের মস্তিষ্কে প্রায় *৮৬ বিলিয়ন* নিউরন রয়েছে, যা বিশ্বের যেকোনো সুপারকম্পিউটারের চেয়ে জটিল।
+আপনি যখন নতুন কোনো *দক্ষতা* শেখেন, তখন মস্তিষ্কে নতুন নিউরাল নেটওয়ার্ক তৈরি হয়।
+প্রতিদিন *৭ ঘণ্টা* ঘুম ও পর্যাপ্ত পানি মস্তিষ্কের কর্মক্ষমতা ৪০ শতাংশ পর্যন্ত বাড়িয়ে দেয়।`,
   },
   {
     id: 'tpl-storytelling',
-    category: 'স্টোরিটেলিং',
-    title: 'একটি সাধারণ ল্যাপটপ থেকে টেক ক্রিয়েটর হয়ে ওঠার গল্প',
-    summary: 'রিলস বা ইউটিউব এক্সপ্লেনারের জন্য আবেগপূর্ণ স্টোরি স্ক্রিপ্ট।',
+    category: 'ক্রিয়েটর স্টোরি',
+    title: 'একটি সাধারণ ফোন থেকে প্রো ভিডিও ক্রিয়েটর হয়ে ওঠার গল্প',
+    summary: 'নিও-ব্রুটালিস্ট ও সাইবার ভিজ্যুয়ালে ডায়লগ ও স্টোরিটেলিং।',
     recommendedAspect: '1:1',
     recommendedTheme: 'shadow-purple',
-    recommendedMotion: 'kinetic-slide',
+    recommendedMotion: 'neo-brutalist',
     hookTitle: 'শূন্য থেকে *শুরু* করার সাহস',
     hookSubtitle: 'বড় স্বপ্ন দেখতে বড় স্টুডিও লাগে না',
-    outroTitle: 'আপনার গল্প আজই শুরু করুন',
-    outroSubtitle: 'Rachib Tech Motion — Create Without Limits',
-    script: `তিন বছর আগে আমার কাছে শুধু একটি পুরোনো *ল্যাপটপ* আর অদম্য ইচ্ছাশক্তি ছিল।
-প্রথম দশটি ভিডিওতে তেমন কোনো *ভিউ* আসেনি, তবুও আমি থামিনি।
-প্রতিটি ভুল থেকে শিখে আমি আমার *কনটেন্ট* ও ভয়েস আরও উন্নত করেছি।
-আজ হাজার হাজার মানুষ প্রতিদিন আমার *কাজ* থেকে নতুন কিছু শিখছে।
-মনে রাখবেন, সঠিক *ধারাবাহিকতা* যেকোনো সাধারণ মানুষকে অসাধারণ করে তোলে।`,
+    outroTitle: 'আপনার গল্প *আজই* শুরু করুন',
+    outroSubtitle: 'Rachib Tech Motion — Create Pro Videos Free',
+    script: `রাকিব: তিন বছর আগে আমার কাছে শুধু একটি *পুরোনো* ফোন আর অদম্য ইচ্ছাশক্তি ছিল।
+রাকিব: প্রথম ১০টি ভিডিওতে তেমন কোনো *ভিউ* আসেনি, তবুও আমি থামিনি।
+রাকিব: প্রতিটি ভুল থেকে শিখে আমি আমার *ভয়েসওভার* ও মোশন গ্রাফিক্স আরও উন্নত করেছি।
+রাকিব: আজ হাজার হাজার মানুষ প্রতিদিন আমার *কনটেন্ট* থেকে নতুন কিছু শিখছে।
+মনে রাখবেন, সঠিক *ধারাবাহিকতা* সাধারণ মানুষকেও অসাধারণ করে তোলে।`,
   },
 ];

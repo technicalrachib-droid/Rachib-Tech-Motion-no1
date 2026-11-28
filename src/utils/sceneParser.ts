@@ -6,6 +6,7 @@ import {
   MotionStyle,
   RenderSlide,
   SceneItem,
+  SceneVisualLayout,
 } from '../types/studio';
 
 const STOP_WORDS = new Set([
@@ -25,20 +26,18 @@ export function countWords(text: string): number {
 /**
  * Unlimited automatic scene duration (seconds) calibrated to word count,
  * character length, punctuation pauses, and voiceover speed.
- * No maximum time limit — supports short reels and multi-hour scripts alike.
  */
 export function calculateSmartDuration(text: string, speechRate = 1.0): number {
   const clean = text.replace(/[*[\]]/g, '').trim();
   const words = countWords(clean);
-  if (words === 0) return 2.2;
+  if (words === 0) return 2.4;
 
   const chars = clean.replace(/\s+/g, '').length;
   const pauseCount = (clean.match(/[।.,!?—–-]/g) || []).length;
 
-  // Natural speaking & reading pace: ~2.3 words/sec + dwell buffer + punctuation pauses
-  const rawSeconds = 1.2 + words * 0.42 + chars * 0.016 + pauseCount * 0.25;
+  const rawSeconds = 1.3 + words * 0.43 + chars * 0.016 + pauseCount * 0.25;
   const rateAdjusted = rawSeconds / Math.max(0.75, Math.min(1.25, speechRate));
-  return Number(Math.max(2.0, rateAdjusted).toFixed(1));
+  return Number(Math.max(2.2, rateAdjusted).toFixed(1));
 }
 
 export function extractKeywordsFromText(text: string): string[] {
@@ -66,6 +65,70 @@ export function extractKeywordsFromText(text: string): string[] {
   if (words.length === 0) return [];
   const sorted = [...words].sort((a, b) => b.length - a.length);
   return sorted.slice(0, 1);
+}
+
+/**
+ * Extracts a short numeric/KPI stat highlight (e.g. "৩০ মিনিট", "৮৬ বিলিয়ন", "95%", "10x")
+ * for rendering animated KPI callouts and data charts inside the scene.
+ */
+export function extractStatHighlight(text: string): string | null {
+  const clean = text.replace(/[*[\]]/g, '');
+  const banglaStat = clean.match(
+    /([০-৯0-9]+(?:\.[০-৯0-9]+)?\s*(?:%|শতাংশ|গুণ|মিনিট|ঘণ্টা|দিন|বছর|বিট|টি|বিলিয়ন|মিলিয়ন|হাজার|লাখ|কোটি|x|X|k|K|M|B)?)/
+  );
+  if (banglaStat && banglaStat[1]) {
+    const val = banglaStat[1].trim();
+    if (val.length <= 16) return val;
+  }
+  return null;
+}
+
+/**
+ * Automatically selects the richest procedural visual layout for each scene
+ * so consecutive scenes look visually diverse and professional.
+ */
+export function detectSceneVisualLayout(
+  text: string,
+  index: number,
+  preferred?: SceneVisualLayout
+): Exclude<SceneVisualLayout, 'auto'> {
+  if (preferred && preferred !== 'auto') return preferred;
+
+  const stat = extractStatHighlight(text);
+  const lower = text.toLowerCase();
+
+  if (
+    /(চার্ট|বৃদ্ধি|বাড়ে|আয়|প্রবৃদ্ধি|তথ্য|ফ্যাক্ট|শতাংশ|%|growth|increase|data|chart|percent)/.test(
+      lower
+    )
+  ) {
+    return index % 2 === 0 ? 'chart-bars' : 'stat-card';
+  }
+  if (
+    /(প্রথম|দ্বিতীয়|তৃতীয়|ধাপ|সূত্র|নিয়ম|পদ্ধতি|step|first|second|third|process|plan)/.test(
+      lower
+    )
+  ) {
+    return 'step-flow';
+  }
+  if (
+    /(এআই|প্রযুক্তি|নিউরাল|নেটওয়ার্ক|অটোমেশন|সিস্টেম|কোড|ai|tech|network|system|future|brain|মস্তিষ্ক)/.test(
+      lower
+    )
+  ) {
+    return 'diagram-nodes';
+  }
+  if (stat) {
+    return index % 2 === 0 ? 'stat-card' : 'chart-bars';
+  }
+
+  const cycle: Array<Exclude<SceneVisualLayout, 'auto'>> = [
+    'diagram-nodes',
+    'step-flow',
+    'kinetic-quote',
+    'chart-bars',
+  ];
+  return cycle[index % cycle.length];
 }
 
 export function stripHighlightMarkers(text: string): string {
@@ -131,10 +194,6 @@ function splitByWordCount(text: string, maxWords: number): string[] {
   return chunks;
 }
 
-/**
- * Parses dialogue speaker prefixes like "রাকিব: ..." or "Host: ..."
- * while ignoring generic "Scene 1:" markers.
- */
 function parseLineSpeaker(line: string): { speaker?: string; body: string } {
   const match = line.match(/^([^\n:]{1,26}):\s+(.+)$/);
   if (!match) return { body: line };
@@ -142,17 +201,12 @@ function parseLineSpeaker(line: string): { speaker?: string; body: string } {
   const prefix = match[1].trim();
   const body = match[2].trim();
 
-  // If prefix is just "Scene 1" or "সিন ১", strip label without showing speaker tag
   if (/^(scene|সিন|দৃশ্য)\s*\d*$/i.test(prefix)) {
     return { body };
   }
   return { speaker: prefix, body };
 }
 
-/**
- * Detects whether short input is a topic/prompt vs. a full script/dialogue,
- * and builds an expanded multi-scene narrative when given a brief prompt.
- */
 function expandBriefPromptToScript(promptText: string): {
   expandedScript: string;
   hookTitle: string;
@@ -169,44 +223,41 @@ function expandBriefPromptToScript(promptText: string): {
 
   if (isBangla) {
     const expanded = [
-      `আজকের আলোচনার বিষয়: *${cleanTopic}*।`,
-      `শুরুতে অনেকেই ভাবেন এটি *কঠিন*, কিন্তু সঠিক পরিকল্পনায় সবই সম্ভব।`,
-      `প্রতিদিন ছোট ছোট *পদক্ষেপ* আপনাকে বড় লক্ষ্যের দিকে এগিয়ে নেবে।`,
-      `সবচেয়ে জরুরি বিষয় হলো *ধারাবাহিকতা* এবং নিজের কাজের ওপর বিশ্বাস রাখা।`,
-      `সময়ের সঠিক *ব্যবহার* করলে যেকোনো সাধারণ মানুষই অসাধারণ সাফল্য অর্জন করতে পারে।`,
-      `তাই আর অপেক্ষা নয়, আজ থেকেই *${cleanTopic}* নিয়ে কাজ শুরু করুন।`,
+      `আজকের ভিডিওতে আমরা সহজভাবে জানব *${cleanTopic}* কীভাবে কাজ করে।`,
+      `গবেষণায় দেখা গেছে, সঠিক পদ্ধতি জানলে আপনার কাজের গতি *৩ গুণ* পর্যন্ত বেড়ে যায়।`,
+      `প্রথম ধাপে আপনার মূল *লক্ষ্য* ঠিক করুন এবং অপ্রয়োজনীয় বিভ্রান্তি দূর করুন।`,
+      `দ্বিতীয় ধাপে আধুনিক *টুলস* ও স্মার্ট সিস্টেম ব্যবহার করে প্রতিদিন ৩০ মিনিট অনুশীলন করুন।`,
+      `তৃতীয় ধাপে ছোট ছোট *ফলাফল* বিশ্লেষণ করে নিজের কৌশল আরও উন্নত করুন।`,
+      `সঠিক ধারাবাহিকতা বজায় রাখলে আগামী ৯০ দিনেই *${cleanTopic}* আপনাকে নতুন উচ্চতায় নিয়ে যাবে।`,
     ].join('\n');
 
     return {
       expandedScript: expanded,
       hookTitle: `*${cleanTopic}*`,
-      hookSubtitle: 'গুরুত্বপূর্ণ দিক ও বাস্তবসম্মত সমাধান',
-      outroTitle: 'ভিডিওটি ভালো লাগলে *শেয়ার* করুন',
-      outroSubtitle: 'নতুন ভিডিও পেতে Rachib Tech Motion ফলো করুন',
+      hookSubtitle: '৩টি কার্যকর ধাপ ও প্রো ভিজ্যুয়াল গাইড',
+      outroTitle: 'ভিডিওটি ভালো লাগলে *সাবস্ক্রাইব* করুন',
+      outroSubtitle: 'আরও প্রো ভিডিও পেতে Rachib Tech Motion-এর সাথে থাকুন',
     };
   }
 
   const expanded = [
-    `Today we explore *${cleanTopic}* and why it truly matters right now.`,
-    `Most people wait for the *perfect* moment, instead of starting with what they have.`,
-    `When you stay *consistent* every single day, small efforts compound into massive results.`,
-    `Focus on solving real *problems* and mastering one core skill at a time.`,
-    `Take action today and turn *${cleanTopic}* into your strongest advantage.`,
+    `Today we break down *${cleanTopic}* into clear, actionable visual steps.`,
+    `Studies show that applying the right *system* can boost your daily output by 3x.`,
+    `Step one: focus on the single *highest-impact* habit instead of trying everything at once.`,
+    `Step two: practice for just *30 minutes* daily using smart tools and structured feedback.`,
+    `Step three: measure your weekly *growth* and refine your workflow consistently.`,
+    `Start today and let *${cleanTopic}* transform your results over the next 90 days.`,
   ].join('\n');
 
   return {
     expandedScript: expanded,
     hookTitle: `*${cleanTopic}*`,
-    hookSubtitle: 'Everything you need to know in one clear flow',
+    hookSubtitle: 'Complete visual breakdown in 3 clear steps',
     outroTitle: 'Save & *Subscribe* for More',
-    outroSubtitle: 'Created with Rachib Tech Motion',
+    outroSubtitle: 'Produced with Rachib Tech Motion',
   };
 }
 
-/**
- * Context-aware mood & visual matcher: analyzes the prompt/dialogue/script
- * and picks the best matching theme, motion style, background mode, and ambient sound.
- */
 export function detectBestVisualSettings(text: string): {
   colorTheme: ColorThemeId;
   motionStyle: MotionStyle;
@@ -227,9 +278,9 @@ export function detectBestVisualSettings(text: string): {
     ) || []
   ).length;
 
-  const factsScore = (
+  const eduScore = (
     lower.match(
-      /(বিজ্ঞান|মস্তিষ্ক|তথ্য|ফ্যাক্ট|গবেষণা|মহাকাশ|পৃথিবী|বিস্ময়|science|brain|fact|data|research|space|earth|stats)/g
+      /(বিজ্ঞান|মস্তিষ্ক|তথ্য|ফ্যাক্ট|গবেষণা|মহাকাশ|পৃথিবী|বিস্ময়|শেখা|শিক্ষা|গাইড|science|brain|fact|data|research|learn|explain|guide|study)/g
     ) || []
   ).length;
 
@@ -239,28 +290,37 @@ export function detectBestVisualSettings(text: string): {
     ) || []
   ).length;
 
-  if (motivationalScore >= techScore && motivationalScore >= factsScore && motivationalScore >= storyScore && motivationalScore > 0) {
+  if (
+    eduScore > techScore &&
+    eduScore >= motivationalScore &&
+    eduScore >= storyScore &&
+    eduScore > 0
+  ) {
     return {
-      colorTheme: 'motivational-gold',
-      motionStyle: 'focus-pulse',
-      backgroundMode: 'starfield',
-      ambientPreset: 'motivational-pulse',
+      colorTheme: 'emerald-tech',
+      motionStyle: 'chalkboard-sketch',
+      backgroundMode: 'minimal-gradient',
+      ambientPreset: 'minimal-pad',
     };
   }
 
-  if (factsScore > techScore && factsScore >= storyScore && factsScore > 0) {
+  if (
+    motivationalScore >= techScore &&
+    motivationalScore >= storyScore &&
+    motivationalScore > 0
+  ) {
     return {
-      colorTheme: 'emerald-tech',
-      motionStyle: 'typewriter-scan',
-      backgroundMode: 'audio-waveform',
-      ambientPreset: 'dark-tech',
+      colorTheme: 'motivational-gold',
+      motionStyle: 'editorial-split',
+      backgroundMode: 'starfield',
+      ambientPreset: 'motivational-pulse',
     };
   }
 
   if (storyScore > techScore && storyScore > 0) {
     return {
       colorTheme: 'shadow-purple',
-      motionStyle: 'kinetic-slide',
+      motionStyle: 'neo-brutalist',
       backgroundMode: 'starfield',
       ambientPreset: 'minimal-pad',
     };
@@ -268,18 +328,12 @@ export function detectBestVisualSettings(text: string): {
 
   return {
     colorTheme: 'cyber-blue',
-    motionStyle: 'tech-zoom',
+    motionStyle: 'bento-motion',
     backgroundMode: 'cyber-grid',
     ambientPreset: 'dark-tech',
   };
 }
 
-/**
- * Auto Scene Generator (Unlimited Length):
- * Accepts a prompt, dialogue script, or multi-scene narration.
- * - If given a short 1-sentence prompt (< 16 words and single line), offers smart prompt expansion.
- * - Otherwise parses all dialogues/sentences cleanly into unlimited timed scenes.
- */
 export function parseScriptToScenes(
   scriptText: string,
   speechRate = 1.0,
@@ -326,6 +380,7 @@ export function parseScriptToScenes(
     id: `scene-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
     text: entry.text,
     speaker: entry.speaker,
+    visualLayout: 'auto',
     duration: calculateSmartDuration(entry.text, speechRate),
     keywords: extractKeywordsFromText(entry.text),
   }));
@@ -351,14 +406,11 @@ export function buildAutoHookOutroFromPrompt(
   return current;
 }
 
-/**
- * Builds the ordered RenderSlide timeline with automatic unlimited durations
- * for Hook, Body Scenes, and Outro.
- */
 export function buildTimelineSlides(
   scenes: SceneItem[],
   hookOutro: HookOutroConfig,
-  speechRate = 1.0
+  speechRate = 1.0,
+  overrideTotalDuration?: number | null
 ): RenderSlide[] {
   const slides: RenderSlide[] = [];
   let cursor = 0;
@@ -370,6 +422,9 @@ export function buildTimelineSlides(
       id: 'slide-hook',
       kind: 'hook',
       indexLabel: 'HOOK',
+      sceneNumber: 0,
+      visualLayout: 'diagram-nodes',
+      statBadge: extractStatHighlight(hookOutro.hookTitle),
       title: hookOutro.hookTitle,
       subtitle: hookOutro.hookSubtitle,
       duration: dur,
@@ -386,7 +441,14 @@ export function buildTimelineSlides(
       id: scene.id,
       kind: 'scene',
       indexLabel: String(i + 1).padStart(2, '0'),
+      sceneNumber: i + 1,
       speaker: scene.speaker,
+      visualLayout: detectSceneVisualLayout(
+        scene.text,
+        i,
+        scene.visualLayout
+      ),
+      statBadge: extractStatHighlight(scene.text),
       title: scene.text,
       duration: dur,
       keywords: scene.keywords.length
@@ -405,12 +467,33 @@ export function buildTimelineSlides(
       id: 'slide-outro',
       kind: 'outro',
       indexLabel: 'OUTRO',
+      sceneNumber: scenes.length + 1,
+      visualLayout: 'kinetic-quote',
+      statBadge: null,
       title: hookOutro.outroTitle,
       subtitle: hookOutro.outroSubtitle,
       duration: dur,
       keywords: extractKeywordsFromText(hookOutro.outroTitle),
       startTime: cursor,
       endTime: cursor + dur,
+    });
+    cursor += dur;
+  }
+
+  // If user recorded/uploaded a custom voiceover audio track and wants auto-fit to audio duration
+  if (overrideTotalDuration && overrideTotalDuration > 1 && cursor > 0) {
+    const scale = overrideTotalDuration / cursor;
+    let scaledCursor = 0;
+    return slides.map((s) => {
+      const scaledDur = Number((s.duration * scale).toFixed(2));
+      const updated = {
+        ...s,
+        duration: scaledDur,
+        startTime: scaledCursor,
+        endTime: scaledCursor + scaledDur,
+      };
+      scaledCursor += scaledDur;
+      return updated;
     });
   }
 

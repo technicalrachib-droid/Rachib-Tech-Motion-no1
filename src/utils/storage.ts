@@ -33,6 +33,9 @@ export function createDefaultProject(): StudioProjectState {
       voiceURI: '',
       rate: 0.95,
       pitch: 1.0,
+      recordedAudioName: null,
+      recordedAudioDuration: null,
+      recordedAudioVolume: 1.0,
     },
     audio: {
       ambientPreset: 'dark-tech',

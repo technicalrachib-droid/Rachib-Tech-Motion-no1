@@ -6,6 +6,7 @@ class StudioAudioEngine {
   private masterGain: GainNode | null = null;
   private ambientGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private voiceoverGain: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
   private streamDest: MediaStreamAudioDestinationNode | null = null;
 
@@ -13,6 +14,9 @@ class StudioAudioEngine {
   private pulseIntervalId: number | null = null;
   private currentPreset: AmbientPreset = 'off';
   private freqBuffer: Uint8Array<ArrayBuffer> | null = null;
+
+  private voiceoverBuffer: AudioBuffer | null = null;
+  private activeVoiceoverSource: AudioBufferSourceNode | null = null;
 
   private ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -23,13 +27,16 @@ class StudioAudioEngine {
       this.ctx = new AudioCtx();
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.9;
+      this.masterGain.gain.value = 0.92;
 
       this.ambientGain = this.ctx.createGain();
-      this.ambientGain.gain.value = 0.32;
+      this.ambientGain.gain.value = 0.28;
 
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = 0.45;
+
+      this.voiceoverGain = this.ctx.createGain();
+      this.voiceoverGain.gain.value = 1.0;
 
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 128;
@@ -42,6 +49,7 @@ class StudioAudioEngine {
 
       this.ambientGain.connect(this.masterGain);
       this.sfxGain.connect(this.masterGain);
+      this.voiceoverGain.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.masterGain.connect(this.streamDest);
@@ -62,6 +70,56 @@ class StudioAudioEngine {
     if (!this.analyser || !this.freqBuffer) return null;
     this.analyser.getByteFrequencyData(this.freqBuffer);
     return this.freqBuffer;
+  }
+
+  public hasVoiceoverBuffer(): boolean {
+    return this.voiceoverBuffer !== null;
+  }
+
+  public async loadVoiceoverFromBlob(blob: Blob): Promise<number> {
+    const ctx = this.ensureContext();
+    const arrayBuf = await blob.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(arrayBuf);
+    this.voiceoverBuffer = decoded;
+    return decoded.duration;
+  }
+
+  public clearVoiceoverBuffer(): void {
+    this.stopVoiceoverBuffer();
+    this.voiceoverBuffer = null;
+  }
+
+  public startVoiceoverBuffer(offsetSeconds = 0, volume = 1.0): void {
+    if (!this.voiceoverBuffer) return;
+    const ctx = this.ensureContext();
+    this.stopVoiceoverBuffer();
+    if (!this.voiceoverGain) return;
+
+    this.voiceoverGain.gain.setValueAtTime(
+      Math.max(0, Math.min(1.5, volume)),
+      ctx.currentTime
+    );
+
+    const safeOffset = Math.max(0, offsetSeconds);
+    if (safeOffset >= this.voiceoverBuffer.duration) return;
+
+    const source = ctx.createBufferSource();
+    source.buffer = this.voiceoverBuffer;
+    source.connect(this.voiceoverGain);
+    source.start(0, safeOffset);
+    this.activeVoiceoverSource = source;
+  }
+
+  public stopVoiceoverBuffer(): void {
+    if (this.activeVoiceoverSource) {
+      try {
+        this.activeVoiceoverSource.stop();
+        this.activeVoiceoverSource.disconnect();
+      } catch {
+        // Ignore already stopped
+      }
+      this.activeVoiceoverSource = null;
+    }
   }
 
   public startAmbient(preset: AmbientPreset, volume: number): void {
@@ -89,7 +147,6 @@ class StudioAudioEngine {
     if (!this.ambientGain) return;
 
     if (preset === 'dark-tech') {
-      // Deep cyber sub + fifth harmonic pad + slow LFO sweep
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 340;
@@ -104,7 +161,7 @@ class StudioAudioEngine {
       lfoGain.connect(filter.frequency);
       lfo.start();
 
-      const freqs = [55, 82.41, 110, 164.81]; // A1, E2, A2, E3
+      const freqs = [55, 82.41, 110, 164.81];
       const oscs = freqs.map((f, idx) => {
         const osc = ctx.createOscillator();
         osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
@@ -120,13 +177,12 @@ class StudioAudioEngine {
 
       this.activeAmbientNodes.push(filter, lfo, lfoGain, ...oscs);
     } else if (preset === 'motivational-pulse') {
-      // Warm major pad + rhythmic subtle bass pulse
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 520;
       filter.connect(this.ambientGain);
 
-      const chordFreqs = [65.41, 130.81, 164.81, 196.0]; // C2, C3, E3, G3
+      const chordFreqs = [65.41, 130.81, 164.81, 196.0];
       chordFreqs.forEach((f, idx) => {
         const osc = ctx.createOscillator();
         osc.type = idx === 0 ? 'triangle' : 'sine';
@@ -141,7 +197,6 @@ class StudioAudioEngine {
       });
       this.activeAmbientNodes.push(filter);
 
-      // Gentle 110 BPM pulse kick-pad
       this.pulseIntervalId = window.setInterval(() => {
         if (!this.ctx || !this.ambientGain || this.currentPreset !== 'motivational-pulse') return;
         const now = this.ctx.currentTime;
@@ -158,13 +213,12 @@ class StudioAudioEngine {
         osc.stop(now + 0.3);
       }, 545);
     } else if (preset === 'minimal-pad') {
-      // Soft ambient sine drone
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 280;
       filter.connect(this.ambientGain);
 
-      const freqs = [73.42, 110.0, 146.83]; // D2, A2, D3
+      const freqs = [73.42, 110.0, 146.83];
       freqs.forEach((f, idx) => {
         const osc = ctx.createOscillator();
         osc.type = 'sine';
@@ -217,7 +271,6 @@ class StudioAudioEngine {
     const now = ctx.currentTime;
 
     if (preset === 'whoosh') {
-      // Filtered white noise whoosh
       const bufferSize = Math.floor(ctx.sampleRate * 0.35);
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -275,6 +328,8 @@ class StudioAudioEngine {
   }
 
   public speakText(text: string, voiceConfig: VoiceConfig): void {
+    // If custom recorded/uploaded voiceover buffer is loaded, skip duplicate SpeechSynthesis
+    if (this.voiceoverBuffer) return;
     if (!voiceConfig.enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       return;
     }
@@ -291,7 +346,6 @@ class StudioAudioEngine {
       const matched = voices.find((v) => v.voiceURI === voiceConfig.voiceURI);
       if (matched) utterance.voice = matched;
     } else {
-      // Auto-prefer Bengali voice if text contains Bengali characters
       const hasBangla = /[\u0980-\u09FF]/.test(clean);
       const preferred = hasBangla
         ? voices.find((v) => v.lang.toLowerCase().startsWith('bn'))

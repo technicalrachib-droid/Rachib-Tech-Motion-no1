@@ -68,6 +68,8 @@ export default function App() {
   const [availableVoices, setAvailableVoices] = useState<
     SpeechSynthesisVoice[]
   >([]);
+  const [isRecordingVoiceover, setIsRecordingVoiceover] = useState(false);
+  const [syncToVoiceoverAudio, setSyncToVoiceoverAudio] = useState(true);
 
   // Export State
   const [isExporting, setIsExporting] = useState(false);
@@ -83,21 +85,32 @@ export default function App() {
   const exportAbortRef = useRef<AbortController | null>(null);
   const lastSpokenSlideIdRef = useRef<string>('');
   const currentTimeRef = useRef<number>(0);
+  const micRecorderRef = useRef<MediaRecorder | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
 
   // Keep ref synced for RAF loop
   useEffect(() => {
     currentTimeRef.current = currentTime;
   }, [currentTime]);
 
-  // Derived timeline slides (unlimited automatic timing synced to speech rate)
+  // Derived timeline slides (unlimited automatic timing synced to speech rate or voiceover audio)
   const slides = useMemo(
     () =>
       buildTimelineSlides(
         project.scenes,
         project.hookOutro,
-        project.voice.rate
+        project.voice.rate,
+        syncToVoiceoverAudio && audioEngine.hasVoiceoverBuffer()
+          ? project.voice.recordedAudioDuration
+          : null
       ),
-    [project.scenes, project.hookOutro, project.voice.rate]
+    [
+      project.scenes,
+      project.hookOutro,
+      project.voice.rate,
+      project.voice.recordedAudioDuration,
+      syncToVoiceoverAudio,
+    ]
   );
 
   const totalDuration = useMemo(
@@ -241,16 +254,23 @@ export default function App() {
     project.voice,
   ]);
 
-  // Stop speech & ambient when playback stops (unless ambient preview is active)
+  // Stop speech, voiceover buffer & ambient when playback stops
   useEffect(() => {
     if (isPlaying) {
       audioEngine.startAmbient(
         project.audio.ambientPreset,
         project.audio.ambientVolume
       );
+      if (audioEngine.hasVoiceoverBuffer()) {
+        audioEngine.startVoiceoverBuffer(
+          currentTimeRef.current,
+          project.voice.recordedAudioVolume
+        );
+      }
     } else {
       lastSpokenSlideIdRef.current = '';
       audioEngine.stopSpeech();
+      audioEngine.stopVoiceoverBuffer();
       if (!isAmbientPreviewing) {
         audioEngine.stopAmbient();
       }
@@ -260,6 +280,7 @@ export default function App() {
     isAmbientPreviewing,
     project.audio.ambientPreset,
     project.audio.ambientVolume,
+    project.voice.recordedAudioVolume,
   ]);
 
   // Main Canvas 2D Render & Playback Loop
@@ -432,6 +453,12 @@ export default function App() {
     const clamped = Math.max(0, Math.min(totalDuration, time));
     lastSpokenSlideIdRef.current = '';
     audioEngine.stopSpeech();
+    if (isPlaying && audioEngine.hasVoiceoverBuffer()) {
+      audioEngine.startVoiceoverBuffer(
+        clamped,
+        project.voice.recordedAudioVolume
+      );
+    }
     setCurrentTime(clamped);
     currentTimeRef.current = clamped;
   };
@@ -654,6 +681,68 @@ export default function App() {
           onChangeSpeakDuringExport={setSpeakDuringExport}
           onStartExport={handleStartExport}
           onCancelExport={handleCancelExport}
+          isRecordingVoiceover={isRecordingVoiceover}
+          onToggleRecordVoiceover={async () => {
+            if (isRecordingVoiceover) {
+              micRecorderRef.current?.stop();
+              setIsRecordingVoiceover(false);
+              return;
+            }
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+              });
+              micStreamRef.current = stream;
+              const chunks: BlobPart[] = [];
+              const rec = new MediaRecorder(stream);
+              micRecorderRef.current = rec;
+              rec.ondataavailable = (e) => {
+                if (e.data.size > 0) chunks.push(e.data);
+              };
+              rec.onstop = async () => {
+                stream.getTracks().forEach((t) => t.stop());
+                micStreamRef.current = null;
+                const blob = new Blob(chunks, {
+                  type: rec.mimeType || 'audio/webm',
+                });
+                const dur = await audioEngine.loadVoiceoverFromBlob(blob);
+                updateVoice({
+                  recordedAudioName: 'Mic Voiceover Recording',
+                  recordedAudioDuration: dur,
+                });
+                setSyncToVoiceoverAudio(true);
+              };
+              rec.start();
+              setIsRecordingVoiceover(true);
+            } catch {
+              setExportError(
+                'মাইক্রোফোন অ্যাক্সেস পাওয়া যায়নি। ব্রাউজার পারমিশন চেক করুন।'
+              );
+            }
+          }}
+          onUploadVoiceoverFile={async (file) => {
+            try {
+              const dur = await audioEngine.loadVoiceoverFromBlob(file);
+              updateVoice({
+                recordedAudioName: file.name,
+                recordedAudioDuration: dur,
+              });
+              setSyncToVoiceoverAudio(true);
+            } catch {
+              setExportError(
+                'অডিও ফাইলটি পড়া যায়নি। অনুগ্রহ করে MP3, WAV বা M4A ফাইল দিন।'
+              );
+            }
+          }}
+          onClearVoiceoverFile={() => {
+            audioEngine.clearVoiceoverBuffer();
+            updateVoice({
+              recordedAudioName: null,
+              recordedAudioDuration: null,
+            });
+          }}
+          syncToVoiceoverAudio={syncToVoiceoverAudio}
+          onToggleSyncToVoiceoverAudio={setSyncToVoiceoverAudio}
         />
       </div>
 

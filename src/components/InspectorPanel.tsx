@@ -3,10 +3,13 @@ import {
   Download,
   Film,
   ImagePlus,
+  Mic,
   Play,
   Sliders,
   Sparkles,
+  Square,
   Trash2,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
@@ -55,6 +58,12 @@ interface InspectorPanelProps {
   onChangeSpeakDuringExport: (v: boolean) => void;
   onStartExport: () => void;
   onCancelExport: () => void;
+  isRecordingVoiceover: boolean;
+  onToggleRecordVoiceover: () => void;
+  onUploadVoiceoverFile: (file: File) => void;
+  onClearVoiceoverFile: () => void;
+  syncToVoiceoverAudio: boolean;
+  onToggleSyncToVoiceoverAudio: (v: boolean) => void;
 }
 
 export function InspectorPanel({
@@ -78,6 +87,12 @@ export function InspectorPanel({
   onChangeSpeakDuringExport,
   onStartExport,
   onCancelExport,
+  isRecordingVoiceover,
+  onToggleRecordVoiceover,
+  onUploadVoiceoverFile,
+  onClearVoiceoverFile,
+  syncToVoiceoverAudio,
+  onToggleSyncToVoiceoverAudio,
 }: InspectorPanelProps) {
   const handleLogoUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -252,6 +267,116 @@ export function InspectorPanel({
 
         {activeTab === 'audio' && (
           <>
+            {/* Embedded Voiceover Track (Record or Upload MP3/WAV into Exported Video) */}
+            <section className="space-y-3">
+              <div>
+                <h3 className="text-xs font-semibold text-slate-200">
+                  Embedded Voiceover Track (Video Audio)
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  ভয়েস রেকর্ড বা অডিও আপলোড করলে সেটি সরাসরি এক্সপোর্ট করা ভিডিওতে যুক্ত হবে
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={onToggleRecordVoiceover}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    isRecordingVoiceover
+                      ? 'border-red-500/70 bg-red-500/20 text-red-300'
+                      : 'border-sky-500/50 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25'
+                  }`}
+                >
+                  {isRecordingVoiceover ? (
+                    <>
+                      <Square className="h-3.5 w-3.5" />
+                      <span>Stop Mic</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-3.5 w-3.5" />
+                      <span>Record Voice</span>
+                    </>
+                  )}
+                </button>
+
+                <label className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer">
+                  <Upload className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Upload Audio</span>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) onUploadVoiceoverFile(f);
+                      e.target.value = '';
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
+              {project.voice.recordedAudioName && (
+                <div className="space-y-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-medium text-emerald-300">
+                      {project.voice.recordedAudioName}
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {project.voice.recordedAudioDuration && (
+                        <span className="text-[11px] font-mono-tabular text-slate-300">
+                          {project.voice.recordedAudioDuration.toFixed(1)}s
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onClearVoiceoverFile}
+                        className="rounded p-1 text-slate-400 hover:text-red-400 cursor-pointer"
+                        aria-label="Clear voiceover audio"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] text-slate-300 shrink-0">
+                      Voice Gain
+                    </span>
+                    <input
+                      type="range"
+                      min={0.2}
+                      max={1.4}
+                      step={0.05}
+                      value={project.voice.recordedAudioVolume}
+                      onChange={(e) =>
+                        onUpdateVoice({
+                          recordedAudioVolume: Number(e.target.value),
+                        })
+                      }
+                      className="h-1.5 flex-1 accent-emerald-400 cursor-pointer"
+                      aria-label="Voiceover Audio Volume"
+                    />
+                  </div>
+
+                  <label className="flex items-center justify-between text-[11px] text-slate-200 cursor-pointer">
+                    <span>অডিওর দৈর্ঘ্য অনুযায়ী ভিডিও টাইমলাইন ম্যাচ করুন</span>
+                    <input
+                      type="checkbox"
+                      checked={syncToVoiceoverAudio}
+                      onChange={(e) =>
+                        onToggleSyncToVoiceoverAudio(e.target.checked)
+                      }
+                      className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-500"
+                    />
+                  </label>
+                </div>
+              )}
+            </section>
+
+            <div className="h-px bg-slate-800/80" />
+
             {/* Free Voiceover (Web Speech API) */}
             <section className="space-y-3">
               <div className="flex items-center justify-between">

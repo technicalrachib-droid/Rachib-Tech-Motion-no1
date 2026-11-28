@@ -9,7 +9,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { HookOutroConfig, SceneItem } from '../types/studio';
+import {
+  HookOutroConfig,
+  SceneItem,
+  SceneVisualLayout,
+} from '../types/studio';
 import {
   calculateSmartDuration,
   countWords,
@@ -449,6 +453,27 @@ export function ScriptScenePanel({
                   }}
                   className="mt-2 w-full resize-none rounded-md border border-slate-800/90 bg-[#080C14] px-2.5 py-2 text-xs leading-relaxed text-slate-100 focus:border-sky-500 focus:outline-none"
                 />
+
+                <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <span>Visual Graphic</span>
+                  <select
+                    value={scene.visualLayout || 'auto'}
+                    onChange={(e) =>
+                      onUpdateScene(scene.id, {
+                        visualLayout: e.target.value as SceneVisualLayout,
+                      })
+                    }
+                    className="rounded border border-slate-800 bg-[#080C14] px-2 py-1 text-[11px] text-slate-200 focus:border-sky-500 focus:outline-none"
+                    aria-label={`Scene ${idx + 1} visual graphic`}
+                  >
+                    <option value="auto">Auto Smart Visual</option>
+                    <option value="stat-card">KPI Stat Ring</option>
+                    <option value="chart-bars">Animated Bar Chart</option>
+                    <option value="step-flow">Step Workflow</option>
+                    <option value="diagram-nodes">Tech Neural Hub</option>
+                    <option value="kinetic-quote">Editorial Quote</option>
+                  </select>
+                </div>
 
                 {/* Optional quick word-highlight toggle row */}
                 {showHighlightEditor && (

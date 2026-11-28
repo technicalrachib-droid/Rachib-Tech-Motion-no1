@@ -107,8 +107,11 @@ export async function exportStudioVideo(params: {
     };
   });
 
-  // Start Web Audio ambience if configured
+  // Start Web Audio ambience & embedded voiceover track if loaded
   audioEngine.startAmbient(project.audio.ambientPreset, project.audio.ambientVolume);
+  if (audioEngine.hasVoiceoverBuffer()) {
+    audioEngine.startVoiceoverBuffer(0, project.voice.recordedAudioVolume);
+  }
 
   return new Promise<ExportResult>((resolve, reject) => {
     let rafId = 0;
@@ -118,6 +121,7 @@ export async function exportStudioVideo(params: {
     const cleanup = () => {
       cancelAnimationFrame(rafId);
       audioEngine.stopAmbient();
+      audioEngine.stopVoiceoverBuffer();
       audioEngine.stopSpeech();
     };
 
