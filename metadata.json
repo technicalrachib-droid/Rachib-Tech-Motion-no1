@@ -1,0 +1,6 @@
+{
+  "name": "Rachib Tech Motion",
+  "description": "100% Free AI Motion Typography & Video Generator Studio — Auto scene splitting, Canvas 2D motion graphics, free TTS voiceover, Web Audio ambience & SFX, and instant video export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
