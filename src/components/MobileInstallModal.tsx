@@ -91,7 +91,7 @@ export function MobileInstallModal({
             </h3>
             <ol className="space-y-2 text-xs leading-relaxed text-slate-300 list-decimal pl-5">
               <li>
-                প্রজেক্টটি ডাউনলোড বা GitHub-এ একটি নতুন রিপোজিটরি (যেমন: <code className="font-mono-tabular text-sky-300">rachib-tech-motion</code>) তৈরি করে সব ফাইল <code className="font-mono-tabular text-sky-300">main</code> ব্রাঞ্চে আপলোড/পুশ করুন। (এই প্রজেক্টে <code className="font-mono-tabular text-sky-300">.github/workflows/deploy.yml</code> আগে থেকেই যুক্ত আছে)।
+                প্রজেক্টটি GitHub-এ একটি <strong>Public</strong> রিপোজিটরি (যেমন: <code className="font-mono-tabular text-sky-300">rachib-tech-motion</code>) তৈরি করে সব ফাইল <code className="font-mono-tabular text-sky-300">main</code> ব্রাঞ্চে আপলোড/পুশ করুন। (ফ্রি GitHub অ্যাকাউন্টে Pages চালু করতে রিপোজিটরি <strong>Public</strong> রাখা জরুরি)।
               </li>
               <li>
                 GitHub রিপোজিটরির <strong>Settings &rarr; Pages</strong>-এ যান এবং <strong>Source</strong> হিসেবে <strong>GitHub Actions</strong> সিলেক্ট করুন।
